@@ -255,9 +255,21 @@ export default function OffersTable({ offers }: Props) {
                       </span>
                     </td>
                     <td className="px-3 py-3">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${REC_COLORS[offer.recommendation]}`}>
-                        {REC_LABELS[offer.recommendation]}
-                      </span>
+                      {offer.recommendation !== 'ignore' && offer.url !== '#' ? (
+                        <a
+                          href={offer.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={e => e.stopPropagation()}
+                          className={`text-xs px-2 py-0.5 rounded-full font-medium underline-offset-2 hover:underline ${REC_COLORS[offer.recommendation]}`}
+                        >
+                          {REC_LABELS[offer.recommendation]} ↗
+                        </a>
+                      ) : (
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${REC_COLORS[offer.recommendation]}`}>
+                          {REC_LABELS[offer.recommendation]}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <a href={offer.url} target="_blank" rel="noopener noreferrer"

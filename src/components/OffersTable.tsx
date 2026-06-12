@@ -1,46 +1,6 @@
 import { useState, useMemo } from 'react';
 import type { HermesOffer } from '../types/hermes';
-import { ExternalLink, ChevronUp, ChevronDown, Download, Filter, ShieldCheck } from 'lucide-react';
-
-// Profils cibles stricts : mots-clés par famille de métier
-const TARGET_PROFILES = [
-  {
-    label: 'RSI / Responsable SI',
-    keywords: ['responsable système', 'responsable si', 'rsi', 'responsable informatique', 'responsable des systèmes'],
-  },
-  {
-    label: 'DPO / RGPD',
-    keywords: ['dpo', 'délégué à la protection', 'protection des données', 'rgpd', 'data protection officer'],
-  },
-  {
-    label: 'Compliance / Conformité',
-    keywords: ['compliance', 'conformité', 'responsable conformité', 'compliance officer'],
-  },
-  {
-    label: 'RSSI',
-    keywords: ['rssi', 'responsable sécurité', 'responsable de la sécurité', 'cybersécurité', 'sécurité des systèmes', 'ssi'],
-  },
-  {
-    label: 'DSI',
-    keywords: ['dsi', 'directeur des systèmes', 'directeur informatique', 'directeur si'],
-  },
-  {
-    label: 'Chef de projet SI',
-    keywords: ['chef de projet si', 'chef de projet informatique', 'chef de projet transformation', 'chef de projet numérique', 'project manager si'],
-  },
-] as const;
-
-type ProfileLabel = typeof TARGET_PROFILES[number]['label'] | '';
-
-function matchesProfile(offer: HermesOffer, profileLabel: ProfileLabel): boolean {
-  const haystack = (offer.title + ' ' + offer.description).toLowerCase();
-  if (profileLabel === '') {
-    // mode "profil ciblé" : au moins un profil doit matcher
-    return TARGET_PROFILES.some(p => p.keywords.some(kw => haystack.includes(kw)));
-  }
-  const profile = TARGET_PROFILES.find(p => p.label === profileLabel);
-  return profile ? profile.keywords.some(kw => haystack.includes(kw)) : false;
-}
+import { ExternalLink, ChevronUp, ChevronDown, Download, Filter } from 'lucide-react';
 
 interface Props { offers: HermesOffer[]; }
 
@@ -122,7 +82,6 @@ export default function OffersTable({ offers }: Props) {
   const [filterSource, setFilterSource] = useState('');
   const [filterRemote, setFilterRemote] = useState('');
   const [filterStatus, setFilterStatus] = useState('');
-  const [profileFilter, setProfileFilter] = useState<ProfileLabel | 'all'>('');
   const [sortKey, setSortKey] = useState<SortKey>('ai_score');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
@@ -132,12 +91,6 @@ export default function OffersTable({ offers }: Props) {
 
   const filtered = useMemo(() => {
     let data = [...offers];
-
-    // Filtre profil cible (actif par défaut : '' = tous profils cibles)
-    if (profileFilter !== 'all') {
-      data = data.filter(o => matchesProfile(o, profileFilter as ProfileLabel));
-    }
-
     if (search) {
       const q = search.toLowerCase();
       data = data.filter(o =>
@@ -190,63 +143,13 @@ export default function OffersTable({ offers }: Props) {
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h2 className="text-lg font-semibold text-gray-700">
-          Offres d'emploi
-          <span className="text-sm font-normal text-gray-400 ml-2">
-            {filtered.length} offre{filtered.length > 1 ? 's' : ''} correspondant{filtered.length > 1 ? 's' : ''}
-            {profileFilter !== 'all' && (
-              <span className="ml-1 text-indigo-400">
-                · {profileFilter === '' ? 'profils ciblés' : profileFilter}
-              </span>
-            )}
-          </span>
+          Offres d'emploi <span className="text-sm font-normal text-gray-400">({filtered.length} / {offers.length})</span>
         </h2>
         <button
           onClick={() => exportCSV(filtered)}
           className="inline-flex items-center gap-2 px-3 py-1.5 text-sm bg-white border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-600 transition-colors"
         >
           <Download size={14} /> Exporter CSV
-        </button>
-      </div>
-
-      {/* Filtre profil cible */}
-      <div className="bg-indigo-50 border border-indigo-100 rounded-xl p-3 mb-3 flex flex-wrap gap-2 items-center">
-        <ShieldCheck size={14} className="text-indigo-500 shrink-0" />
-        <span className="text-xs font-semibold text-indigo-600 mr-1">Profil cible :</span>
-        {/* Bouton "Tous profils ciblés" */}
-        <button
-          onClick={() => { setProfileFilter(''); setPage(1); }}
-          className={`text-xs px-3 py-1 rounded-full font-medium border transition-colors ${
-            profileFilter === ''
-              ? 'bg-indigo-500 text-white border-indigo-500'
-              : 'bg-white text-indigo-600 border-indigo-200 hover:bg-indigo-100'
-          }`}
-        >
-          Tous profils ciblés
-        </button>
-        {/* Un bouton par famille de métier */}
-        {TARGET_PROFILES.map(p => (
-          <button
-            key={p.label}
-            onClick={() => { setProfileFilter(profileFilter === p.label ? '' : p.label); setPage(1); }}
-            className={`text-xs px-3 py-1 rounded-full font-medium border transition-colors ${
-              profileFilter === p.label
-                ? 'bg-indigo-500 text-white border-indigo-500'
-                : 'bg-white text-indigo-600 border-indigo-200 hover:bg-indigo-100'
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
-        {/* Bouton "Toutes les offres" pour lever le filtre */}
-        <button
-          onClick={() => { setProfileFilter('all'); setPage(1); }}
-          className={`text-xs px-3 py-1 rounded-full font-medium border transition-colors ml-auto ${
-            profileFilter === 'all'
-              ? 'bg-gray-500 text-white border-gray-500'
-              : 'bg-white text-gray-400 border-gray-200 hover:bg-gray-50'
-          }`}
-        >
-          Toutes les offres
         </button>
       </div>
 

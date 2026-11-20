@@ -19,6 +19,7 @@ export interface HermesOffer {
   experience_level: string;
   sector: string;
   application_status: 'none' | 'to_apply' | 'sent' | 'interview' | 'final' | 'offer' | 'rejected';
+  application_sent: boolean;
   ai_score: number;
   score_level: 'priority' | 'very_relevant' | 'relevant' | 'to_examine' | 'low';
   strengths: string[];
@@ -86,6 +87,14 @@ export interface HermesRecommendation {
   category: string;
   title: string;
   content: string;
+}
+
+export interface HistoryEntry {
+  date: string;
+  total: number;
+  priority: number;
+  relevant: number;
+  new_24h?: number;
 }
 
 export interface HermesData {

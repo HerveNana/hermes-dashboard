@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Upload } from 'lucide-react';
 import type { HermesData } from '../types/hermes';
+import { normalizeHermesData } from '../utils/normalizer';
 
 interface Props { onLoad: (data: HermesData) => void; }
 
@@ -11,10 +12,11 @@ export default function JsonLoader({ onLoad }: Props) {
     const reader = new FileReader();
     reader.onload = e => {
       try {
-        const data = JSON.parse(e.target?.result as string) as HermesData;
+        const raw = JSON.parse(e.target?.result as string);
+        const data = normalizeHermesData(raw);
         onLoad(data);
-      } catch {
-        alert('Fichier JSON invalide. Vérifiez le format HERMES.');
+      } catch (err) {
+        alert('Fichier JSON invalide. Vérifiez le format HERMES.\n' + String(err));
       }
     };
     reader.readAsText(file);
@@ -43,7 +45,7 @@ export default function JsonLoader({ onLoad }: Props) {
       <Upload size={32} className="mx-auto mb-3 text-indigo-400" />
       <p className="text-gray-600 font-medium">Charger un fichier JSON HERMES</p>
       <p className="text-sm text-gray-400 mt-1">Glisser-déposer ou cliquer pour sélectionner</p>
-      <p className="text-xs text-gray-300 mt-3">Format attendu : sortie JSON structurée de l'agent HERMES</p>
+      <p className="text-xs text-gray-300 mt-3">Compatible tous formats HERMES (v1, v2, emploi.json)</p>
     </div>
   );
 }

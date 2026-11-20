@@ -4,15 +4,24 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 5174",
+    "dev:server": "node server.mjs",
+    "dev:all": "concurrently -n API,Vite -c cyan,magenta \"npm run dev:server\" \"npm run dev\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "fetch-jobs": "node scripts/fetch-jobs.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.133.0",
     "@types/papaparse": "^5.5.2",
+    "concurrently": "^10.0.6",
     "date-fns": "^4.4.0",
+    "dotenv": "^17.4.2",
+    "express": "^5.3.0",
     "lucide-react": "^1.17.0",
+    "multer": "^2.4.0",
+    "node-fetch": "^3.3.2",
     "papaparse": "^5.5.3",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
@@ -20,6 +29,8 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
     "@types/node": "^24.12.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",

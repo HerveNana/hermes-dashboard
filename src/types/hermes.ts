@@ -18,7 +18,7 @@ export interface HermesOffer {
   certifications: string[];
   experience_level: string;
   sector: string;
-  application_status: 'none' | 'to_apply' | 'sent' | 'interview' | 'final' | 'offer' | 'rejected';
+  application_status: 'none' | 'to_apply' | 'sent' | 'interview' | 'final' | 'offer' | 'rejected' | 'closed';
   application_sent: boolean;
   ai_score: number;
   score_level: 'priority' | 'very_relevant' | 'relevant' | 'to_examine' | 'low';

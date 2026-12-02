@@ -10,6 +10,7 @@ export const KNOWN_SECTORS = [
 interface Props {
   offers: HermesOffer[];
   onToggleSent: (offerKey: string) => void;
+  onChangeStatus: (offerKey: string, status: string) => void;
 }
 
 const SCORE_COLORS: Record<string, string> = {
@@ -31,12 +32,13 @@ const SCORE_LABELS_SHORT: Record<string, string> = {
 const STATUS_LABELS: Record<string, string> = {
   none: '—', to_apply: 'À candidater', sent: 'Envoyée',
   interview: 'Entretien', final: 'Final', offer: 'Offre', rejected: 'Refusé',
+  closed: 'Clôturée',
 };
 const STATUS_COLORS: Record<string, string> = {
   none: 'text-gray-400', to_apply: 'text-blue-600 font-medium',
   sent: 'text-indigo-600 font-medium', interview: 'text-emerald-600 font-bold',
   final: 'text-amber-600 font-bold', offer: 'text-green-700 font-bold',
-  rejected: 'text-red-500',
+  rejected: 'text-red-500', closed: 'text-gray-400 line-through',
 };
 const REC_COLORS: Record<string, string> = {
   apply: 'bg-green-100 text-green-700', watch: 'bg-yellow-100 text-yellow-700',
@@ -76,7 +78,7 @@ function exportCSV(offers: HermesOffer[]) {
   URL.revokeObjectURL(url);
 }
 
-export default function OffersTable({ offers, onToggleSent }: Props) {
+export default function OffersTable({ offers, onToggleSent, onChangeStatus }: Props) {
   const [search, setSearch] = useState('');
   const [filterScore, setFilterScore] = useState('');
   const [filterSource, setFilterSource] = useState('');
@@ -287,10 +289,16 @@ export default function OffersTable({ offers, onToggleSent }: Props) {
                     <td className="px-2 py-2 text-gray-500 truncate">{offer.source}</td>
 
                     {/* Statut */}
-                    <td className="px-2 py-2">
-                      <span className={`${STATUS_COLORS[offer.application_status]} truncate block`}>
-                        {STATUS_LABELS[offer.application_status]}
-                      </span>
+                    <td className="px-2 py-2" onClick={e => e.stopPropagation()}>
+                      <select
+                        value={offer.application_status ?? 'none'}
+                        onChange={e => onChangeStatus(offerKey(offer), e.target.value)}
+                        className={`w-full text-xs rounded border border-gray-200 px-1 py-0.5 bg-white focus:outline-none focus:ring-1 focus:ring-indigo-300 cursor-pointer ${STATUS_COLORS[offer.application_status ?? 'none']}`}
+                      >
+                        {Object.entries(STATUS_LABELS).map(([k, v]) => (
+                          <option key={k} value={k} className="text-gray-700 font-normal">{v}</option>
+                        ))}
+                      </select>
                     </td>
 
                     {/* Candidature envoyée */}

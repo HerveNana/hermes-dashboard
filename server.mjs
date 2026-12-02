@@ -8,8 +8,9 @@ import { fileURLToPath } from 'url';
 import 'dotenv/config';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROFILE_PATH = path.join(__dirname, 'public', 'profile.json');
-const SENT_PATH    = path.join(__dirname, 'public', 'sent.json');
+const PROFILE_PATH   = path.join(__dirname, 'public', 'profile.json');
+const SENT_PATH      = path.join(__dirname, 'public', 'sent.json');
+const STATUSES_PATH  = path.join(__dirname, 'public', 'statuses.json');
 
 const app = express();
 app.use(express.json());
@@ -214,6 +215,26 @@ app.get('/api/sent', async (_req, res) => {
 app.post('/api/sent', async (req, res) => {
   try {
     await fs.writeFile(SENT_PATH, JSON.stringify(req.body, null, 2), 'utf-8');
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET /api/statuses
+app.get('/api/statuses', async (_req, res) => {
+  try {
+    const data = await fs.readFile(STATUSES_PATH, 'utf-8');
+    res.json(JSON.parse(data));
+  } catch {
+    res.json({});
+  }
+});
+
+// POST /api/statuses
+app.post('/api/statuses', async (req, res) => {
+  try {
+    await fs.writeFile(STATUSES_PATH, JSON.stringify(req.body, null, 2), 'utf-8');
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: err.message });

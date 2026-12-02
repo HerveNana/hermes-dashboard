@@ -3,6 +3,7 @@ import type { HermesData, HermesOffer, HistoryEntry } from './types/hermes';
 import { sampleData } from './data/sample';
 import { normalizeHermesData } from './utils/normalizer';
 import KPICards from './components/KPICards';
+import DerivedKPIs from './components/DerivedKPIs';
 import OffersTable from './components/OffersTable';
 import Charts from './components/Charts';
 import Pipeline from './components/Pipeline';
@@ -267,6 +268,7 @@ export default function App() {
         {tab === 'kpi' && (
           <>
             <KPICards kpis={data.kpis} generatedAt={data.generated_at} searchPeriod={data.search_period} />
+            <DerivedKPIs offers={offersWithSent} />
             <Alerts alerts={data.alerts.filter(a => a.severity === 'critical')} />
           </>
         )}

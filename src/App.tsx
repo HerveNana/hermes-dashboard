@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { HermesData, HistoryEntry } from './types/hermes';
+import type { HermesData, HermesOffer, HistoryEntry } from './types/hermes';
 import { sampleData } from './data/sample';
 import { normalizeHermesData } from './utils/normalizer';
 import KPICards from './components/KPICards';
@@ -25,9 +25,15 @@ const TABS: { id: Tab; label: string; icon: React.ElementType }[] = [
 
 const LS_SENT_KEY    = 'hermes_application_sent';
 const LS_HIST_RESET  = 'hermes_history_reset_date';
+const LS_STATUS_KEY  = 'hermes_application_status';
 
 function loadSentMap(): Record<string, boolean> {
   try { return JSON.parse(localStorage.getItem(LS_SENT_KEY) ?? '{}'); }
+  catch { return {}; }
+}
+
+function loadStatusMap(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(LS_STATUS_KEY) ?? '{}'); }
   catch { return {}; }
 }
 
@@ -46,6 +52,7 @@ export default function App() {
   const [showDashboard, setShowDashboard] = useState(false);
   // Persistance localStorage : offre_key → candidature envoyée
   const [sentMap, setSentMap]           = useState<Record<string, boolean>>(loadSentMap);
+  const [statusMap, setStatusMap]       = useState<Record<string, string>>(loadStatusMap);
   const [historyEntries, setHistoryEntries] = useState<HistoryEntry[]>([]);
   const [historyResetDate, setHistoryResetDate] = useState<string | undefined>(loadHistoryResetDate);
 
@@ -73,11 +80,19 @@ export default function App() {
       })
       .catch(() => { /* pas d'historique */ });
 
-    // Charger les statuts de candidature depuis le serveur (priorité sur localStorage)
+    // Charger les candidatures envoyées depuis le serveur (priorité sur localStorage)
     fetch('/api/sent')
       .then(r => r.ok ? r.json() : Promise.reject())
       .then((map: unknown) => {
         if (map && typeof map === 'object') setSentMap(map as Record<string, boolean>);
+      })
+      .catch(() => { /* garder le localStorage comme fallback */ });
+
+    // Charger les statuts d'offres depuis le serveur (priorité sur localStorage)
+    fetch('/api/statuses')
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then((map: unknown) => {
+        if (map && typeof map === 'object') setStatusMap(map as Record<string, string>);
       })
       .catch(() => { /* garder le localStorage comme fallback */ });
   }, []);
@@ -95,10 +110,27 @@ export default function App() {
     });
   }, []);
 
+  // Changer le statut d'une offre — sauvegarde côté serveur
+  const changeStatus = useCallback((offerKey: string, status: string) => {
+    setStatusMap(prev => {
+      const next = { ...prev, [offerKey]: status };
+      fetch('/api/statuses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      }).catch(() => { /* silencieux */ });
+      return next;
+    });
+  }, []);
+
   // Fusionner les états persistés avec les offres chargées
   const offersWithSent = data.offers.map(o => {
     const key = o.url && o.url !== '#' ? o.url : o.id;
-    return { ...o, application_sent: sentMap[key] ?? o.application_sent };
+    return {
+      ...o,
+      application_sent: sentMap[key] ?? o.application_sent,
+      application_status: (statusMap[key] ?? o.application_status) as HermesOffer['application_status'],
+    };
   });
 
   // Archive : télécharge history.json tel quel
@@ -238,7 +270,7 @@ export default function App() {
             <Alerts alerts={data.alerts.filter(a => a.severity === 'critical')} />
           </>
         )}
-        {tab === 'offers' && <OffersTable offers={offersWithSent} onToggleSent={toggleSent} />}
+        {tab === 'offers' && <OffersTable offers={offersWithSent} onToggleSent={toggleSent} onChangeStatus={changeStatus} />}
         {tab === 'charts' && (
           <Charts
             charts={data.charts}

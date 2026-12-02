@@ -1,7 +1,8 @@
 import type { HermesCharts, HistoryEntry } from '../types/hermes';
 import {
   LineChart, Line, BarChart, Bar,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell
+  PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from 'recharts';
 import { Download, RotateCcw } from 'lucide-react';
 
@@ -34,8 +35,34 @@ function ChartCard({ title, children, actions }: {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const tooltipFmt = (v: any) => [v, 'Offres'];
+
+// Label personnalisé pour camembert — n'affiche que si la part est suffisante
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const salaryFmt = (v: any) => [v >= 1000 ? `${Math.round(v / 1000)}k€` : `${v}€`, ''];
+const PieLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent, name }: any) => {
+  if (percent < 0.05) return null;
+  const RADIAN = Math.PI / 180;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.55;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+  return (
+    <text x={x} y={y} fill="white" textAnchor="middle" dominantBaseline="central" fontSize={10} fontWeight={600}>
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+};
+
+// Tooltip camembert
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const PieTooltip = ({ active, payload }: any) => {
+  if (!active || !payload?.length) return null;
+  const { name, value } = payload[0];
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg px-3 py-1.5 shadow text-xs">
+      <span className="font-medium text-gray-700">{name}</span>
+      <span className="ml-2 text-gray-500">{value} offres</span>
+    </div>
+  );
+};
 
 export default function Charts({
   charts,
@@ -113,53 +140,51 @@ export default function Charts({
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 2. Par métier */}
+        {/* 2. Par métier — camembert */}
         <ChartCard title="Répartition par famille de métier">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={charts.jobs_distribution} margin={{ right: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip formatter={tooltipFmt} />
-              <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]}>
+          <ResponsiveContainer width="100%" height={260}>
+            <PieChart>
+              <Pie
+                data={charts.jobs_distribution}
+                dataKey="value"
+                nameKey="label"
+                cx="50%"
+                cy="50%"
+                outerRadius={100}
+                labelLine={false}
+                label={PieLabel}
+              >
                 {charts.jobs_distribution.map((_, i) => (
                   <Cell key={i} fill={COLORS[i % COLORS.length]} />
                 ))}
-              </Bar>
-            </BarChart>
+              </Pie>
+              <Tooltip content={<PieTooltip />} />
+              <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 11 }} />
+            </PieChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        {/* 3. Géographie */}
+        {/* 3. Géographie — camembert */}
         <ChartCard title="Répartition géographique des offres">
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={charts.geographic_distribution} layout="vertical" margin={{ left: 20, right: 20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis type="number" tick={{ fontSize: 11 }} />
-              <YAxis dataKey="label" type="category" tick={{ fontSize: 11 }} width={110} />
-              <Tooltip formatter={tooltipFmt} />
-              <Bar dataKey="value" fill="#10b981" radius={[0, 4, 4, 0]}>
+          <ResponsiveContainer width="100%" height={260}>
+            <PieChart>
+              <Pie
+                data={charts.geographic_distribution}
+                dataKey="value"
+                nameKey="label"
+                cx="50%"
+                cy="50%"
+                outerRadius={100}
+                labelLine={false}
+                label={PieLabel}
+              >
                 {charts.geographic_distribution.map((_, i) => (
                   <Cell key={i} fill={COLORS[(i + 2) % COLORS.length]} />
                 ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        {/* 4. Salaires */}
-        <ChartCard title="Analyse salariale par métier (€)">
-          <ResponsiveContainer width="100%" height={240}>
-            <BarChart data={charts.salary_analysis} margin={{ right: 10 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="label" tick={{ fontSize: 10 }} />
-              <YAxis tick={{ fontSize: 10 }} tickFormatter={v => `${v / 1000}k`} />
-              <Tooltip formatter={salaryFmt} />
-              <Legend iconSize={10} wrapperStyle={{ fontSize: 11 }} />
-              <Bar dataKey="min" name="Min" fill="#e0e7ff" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="avg" name="Moy." fill="#6366f1" radius={[2, 2, 0, 0]} />
-              <Bar dataKey="max" name="Max" fill="#312e81" radius={[2, 2, 0, 0]} />
-            </BarChart>
+              </Pie>
+              <Tooltip content={<PieTooltip />} />
+              <Legend iconType="circle" iconSize={9} wrapperStyle={{ fontSize: 11 }} />
+            </PieChart>
           </ResponsiveContainer>
         </ChartCard>
 
@@ -172,19 +197,6 @@ export default function Charts({
               <YAxis dataKey="label" type="category" tick={{ fontSize: 10 }} width={130} />
               <Tooltip formatter={tooltipFmt} />
               <Bar dataKey="value" fill="#8b5cf6" radius={[0, 3, 3, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
-
-        {/* 7. Certifications */}
-        <ChartCard title="Top 10 certifications demandées">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={charts.top_certifications} layout="vertical" margin={{ left: 10, right: 30 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis type="number" tick={{ fontSize: 10 }} />
-              <YAxis dataKey="label" type="category" tick={{ fontSize: 10 }} width={140} />
-              <Tooltip formatter={tooltipFmt} />
-              <Bar dataKey="value" fill="#f59e0b" radius={[0, 3, 3, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
